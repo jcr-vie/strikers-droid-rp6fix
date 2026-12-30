@@ -15,7 +15,6 @@
 #include "port/host.h"   // port_monotonic_ns
 #if defined(PORT_USE_AURORA)
 #include <SDL3/SDL_events.h>
-#include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_video.h>
 #endif
 #include "port/overlay.h"
@@ -866,11 +865,6 @@ int main(int argc, char* argv[])
         cfg.mem2Size = 0;
         // PORT: aurora_initialize reads startFullscreen, the window icon and the cache directory once, so they are chosen here.
         PortAuroraConfigure(&cfg);
-#if defined(__ANDROID__)
-        // PORT: SDL otherwise lists any Android device with D-pad keys, such as a handheld's system
-        // buttons, as a gamepad, and it takes a player port. Devices with sticks or a hat still count.
-        SDL_SetHint(SDL_HINT_TV_REMOTE_AS_JOYSTICK, "0");
-#endif
         AuroraInfo info = aurora_initialize(argc, argv, &cfg);
 
         // STRIKERS_ASPECT=auto takes the shape of the window.

@@ -2,6 +2,7 @@
 
 #include <string>
 #include "dolphin/pad.h" // For PADDeaZones and PADButtonMapping
+#include "SDL3/SDL_events.h"
 #include "SDL3/SDL_gamepad.h"
 #include "SDL3/SDL_keyboard.h"
 #include "SDL3/SDL_keycode.h"
@@ -40,12 +41,20 @@ struct GameController {
   uint8_t m_ledBlue = 0xFF;
   bool m_isColorDirty = true;
   bool m_hasRgbLed = false;
+  bool m_hadInput = false;
 };
 
 GameController* get_controller_for_player(uint32_t player) noexcept;
 Sint32 get_instance_for_player(uint32_t player) noexcept;
 SDL_JoystickID add_controller(SDL_JoystickID which) noexcept;
-void remove_controller(Uint32 instance) noexcept;
+// Returns the instance that takes the removed controller's place, or 0
+SDL_JoystickID remove_controller(Uint32 instance) noexcept;
+struct StandbyResult {
+  bool ignore = false;            // The event came from a standby copy and must not reach the game
+  SDL_JoystickID replaced = 0;    // Set when the event's controller has just replaced this one
+};
+// Some handhelds list their built-in controller twice, and only one copy sends input
+StandbyResult handle_standby_input(const SDL_Event& event) noexcept;
 Sint32 player_index(Uint32 instance) noexcept;
 void set_player_index(Uint32 instance, Sint32 index) noexcept;
 std::string controller_name(Uint32 instance) noexcept;

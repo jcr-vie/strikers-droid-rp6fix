@@ -18,6 +18,8 @@ using namespace std::string_view_literals;
 
 namespace aurora::gamepad {
 absl::flat_hash_map<Uint32, GameController> g_GameControllers;
+// Opened, so that their input arrives, but not listed and never on a port
+static absl::flat_hash_map<Uint32, GameController> g_standbyControllers;
 
 namespace {
 constexpr Module Log{"aurora::gamepad"};
@@ -234,10 +236,41 @@ bool is_instance_claimed(const std::array<Uint32, PAD_MAX_CONTROLLERS>& claimedC
          claimedControllers.begin() + claimedCount;
 }
 
+// Retroid's firmware also republishes external controllers under its own vendor ID, but keeps their
+// names, so the name has to match as well.
+bool is_builtin_controller(const GameController& controller) {
+  // The device's own name: a gamepad's can come from a mapping shared by every device with its ID
+  const char* name = SDL_GetJoystickName(SDL_GetGamepadJoystick(controller.m_controller));
+  return controller.m_vid == 0x2022 && name != nullptr && name == "Retroid Pocket Controller"sv;
+}
+
+auto find_builtin_controller() {
+  return std::find_if(g_GameControllers.begin(), g_GameControllers.end(),
+                      [](const auto& entry) { return is_builtin_controller(entry.second); });
+}
+
+// The saved ports may name the other copy, which must not leave the built-in controller without a port
+void ensure_builtin_controller_port() {
+  const auto builtin = find_builtin_controller();
+  if (builtin == g_GameControllers.end() || SDL_GetGamepadPlayerIndex(builtin->second.m_controller) >= 0) {
+    return;
+  }
+  for (int32_t port = 0; port < PAD_MAX_CONTROLLERS; ++port) {
+    const bool taken = std::any_of(g_GameControllers.begin(), g_GameControllers.end(), [port](const auto& entry) {
+      return SDL_GetGamepadPlayerIndex(entry.second.m_controller) == port;
+    });
+    if (!taken) {
+      SDL_SetGamepadPlayerIndex(builtin->second.m_controller, port);
+      return;
+    }
+  }
+}
+
 void apply_port_preferences() noexcept {
   ensure_port_preferences_loaded();
   if (!std::any_of(g_portPreferences.begin(), g_portPreferences.end(),
                    [](const auto& preference) { return preference.state != PortPreferenceState::Unset; })) {
+    ensure_builtin_controller_port();
     return;
   }
 
@@ -288,6 +321,16 @@ void apply_port_preferences() noexcept {
       claimedControllers[claimedCount++] = fallbackInstance;
     }
   }
+  ensure_builtin_controller_port();
+}
+
+void promote_standby(Uint32 instance, int32_t port) {
+  const auto it = g_standbyControllers.find(instance);
+  const GameController controller = it->second;
+  g_standbyControllers.erase(it);
+  g_GameControllers[instance] = controller;
+  SDL_SetGamepadPlayerIndex(controller.m_controller, port);
+  apply_port_preferences();
 }
 } // namespace
 
@@ -354,6 +397,12 @@ SDL_JoystickID add_controller(SDL_JoystickID which) noexcept {
     Log.info("Added controller '{}' (instance {}, vid {:04x}, pid {:04x}, type {})",
              SDL_GetGamepadName(ctrl) != nullptr ? SDL_GetGamepadName(ctrl) : "unknown", instance, controller.m_vid,
              controller.m_pid, static_cast<int>(SDL_GetGamepadType(ctrl)));
+    if (is_builtin_controller(controller) && find_builtin_controller() != g_GameControllers.end()) {
+      Log.info("Controller instance {} is a second copy of the built-in controller; on standby", instance);
+      SDL_SetGamepadPlayerIndex(ctrl, -1);
+      g_standbyControllers[instance] = controller;
+      return -1;
+    }
     g_GameControllers[instance] = controller;
     apply_port_preferences();
     return instance;
@@ -362,16 +411,72 @@ SDL_JoystickID add_controller(SDL_JoystickID which) noexcept {
   return -1;
 }
 
-void remove_controller(Uint32 instance) noexcept {
+SDL_JoystickID remove_controller(Uint32 instance) noexcept {
+  if (auto it = g_standbyControllers.find(instance); it != g_standbyControllers.end()) {
+    SDL_CloseGamepad(it->second.m_controller);
+    g_standbyControllers.erase(it);
+    return 0;
+  }
   if (auto it = g_GameControllers.find(instance); it != g_GameControllers.end()) {
     Log.info("Removed controller '{}' (instance {})",
              SDL_GetGamepadName(it->second.m_controller) != nullptr ? SDL_GetGamepadName(it->second.m_controller)
                                                                     : "unknown",
              instance);
+    const bool builtin = is_builtin_controller(it->second);
+    const int32_t port = SDL_GetGamepadPlayerIndex(it->second.m_controller);
     SDL_CloseGamepad(it->second.m_controller);
     g_GameControllers.erase(it);
+    if (builtin && !g_standbyControllers.empty()) {
+      const Uint32 next = g_standbyControllers.begin()->first;
+      promote_standby(next, port);
+      return next;
+    }
     apply_port_preferences();
   }
+  return 0;
+}
+
+StandbyResult handle_standby_input(const SDL_Event& event) noexcept {
+  Uint32 instance = 0;
+  bool deliberate = false;
+  switch (event.type) {
+  case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+  case SDL_EVENT_GAMEPAD_BUTTON_UP:
+    instance = event.gbutton.which;
+    deliberate = event.gbutton.down;
+    break;
+  case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+    instance = event.gaxis.which;
+    // Past any stick drift
+    deliberate = event.gaxis.value > 16000 || event.gaxis.value < -16000;
+    break;
+  default:
+    return {};
+  }
+
+  if (const auto it = g_GameControllers.find(instance); it != g_GameControllers.end()) {
+    it->second.m_hadInput = it->second.m_hadInput || deliberate;
+    return {};
+  }
+  if (!g_standbyControllers.contains(instance)) {
+    return {};
+  }
+  const auto active = find_builtin_controller();
+  // Once a copy has sent input it stays, so two copies that both do cannot trade places
+  if (!deliberate || active == g_GameControllers.end() || active->second.m_hadInput) {
+    return {.ignore = true};
+  }
+
+  const Uint32 replaced = active->first;
+  const GameController previous = active->second;
+  const int32_t port = SDL_GetGamepadPlayerIndex(previous.m_controller);
+  Log.info("Built-in controller input comes from instance {}; replacing instance {}", instance, replaced);
+  g_GameControllers.erase(active);
+  SDL_SetGamepadPlayerIndex(previous.m_controller, -1);
+  promote_standby(instance, port);
+  g_GameControllers[instance].m_hadInput = true;
+  g_standbyControllers[replaced] = previous;
+  return {.replaced = replaced};
 }
 
 bool is_gamecube(Uint32 instance) noexcept {

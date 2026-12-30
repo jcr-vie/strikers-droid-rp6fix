@@ -237,7 +237,9 @@ void process_event(SDL_Event& event) {
   }
   case SDL_EVENT_GAMEPAD_REMOVED: {
     input::sdl::gamepad_removed(event.gdevice.which);
-    gamepad::remove_controller(event.gdevice.which);
+    if (const auto next = gamepad::remove_controller(event.gdevice.which); next != 0) {
+      input::sdl::gamepad_added(next);
+    }
     g_events.push_back(AuroraEvent{
         .type = AURORA_CONTROLLER_REMOVED,
         .controller = event.gdevice.which,
@@ -286,7 +288,12 @@ void process_event(SDL_Event& event) {
     break;
   }
 
-  if (routed) {
+  const auto standby = gamepad::handle_standby_input(event);
+  if (standby.replaced != 0) {
+    input::sdl::gamepad_removed(standby.replaced);
+    input::sdl::gamepad_added(event.gdevice.which);
+  }
+  if (routed && !standby.ignore) {
     input::sdl::dispatch(event);
   }
   if (primaryWindow) {
