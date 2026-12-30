@@ -110,6 +110,13 @@ public class SettingsActivity extends NativeSettingsActivity {
             prefs.setString(GamePreferences.SETTINGS_SHORTCUT, value.toString());
             return true;
         });
+        toggle(group, R.string.controller_swap_prompts, R.string.controller_swap_prompts_help,
+                GamePreferences.SWAP_FACE_PROMPTS, false);
+        group.getPreference(group.getPreferenceCount() - 1).setOnPreferenceChangeListener((item, value) -> {
+            prefs.setBoolean(GamePreferences.SWAP_FACE_PROMPTS, (boolean) value);
+            recreate();  // The arrows in the bindings below follow it.
+            return true;
+        });
         row(group, getText(R.string.controller_bindings),
                 getText(R.string.controller_bindings_help), null);
         choice(group, R.string.controller_swap_sticks, "pad_swap_sticks",
@@ -127,7 +134,9 @@ public class SettingsActivity extends NativeSettingsActivity {
                 new String[]{"", "25", "50", "75", "100"}, "");
         String[] buttons = {"", "a", "b", "x", "y", "leftshoulder", "rightshoulder",
                 "back", "start", "leftstick", "rightstick", "dpup", "dpdown", "dpleft", "dpright"};
-        String[] labels = {getString(R.string.controller_default), "A ↓", "B →", "X ←", "Y ↑",
+        boolean swapped = prefs.getBoolean(GamePreferences.SWAP_FACE_PROMPTS);
+        String[] labels = {getString(R.string.controller_default), swapped ? "A →" : "A ↓",
+                swapped ? "B ↓" : "B →", swapped ? "X ↑" : "X ←", swapped ? "Y ←" : "Y ↑",
                 "LB / L1", "RB / R1", "Back / Select", "Start", "L3", "R3", "D-pad ↑",
                 "D-pad ↓", "D-pad ←", "D-pad →"};
         String[] keys = {"a", "b", "x", "y", "z", "start", "l", "r",

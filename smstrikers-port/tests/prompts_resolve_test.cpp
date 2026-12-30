@@ -48,6 +48,26 @@ int main()
         token(in, A, "lb");
     }
 
+    {
+        Input pad = defaults(Generic);
+        pad.connected = true;
+        const char* plain[] = { "south", "east", "west", "north" };
+        const char* nintendo[] = { "east", "south", "north", "west" };
+        for (int c = A; c <= Y; ++c)
+        {
+            pad.nintendoLayout = false;
+            token(pad, static_cast<Control>(c), plain[c]);
+            pad.nintendoLayout = true;
+            token(pad, static_cast<Control>(c), nintendo[c]);
+        }
+        token(pad, L, "lt");
+        pad.bindings[A].button = East;   // A rebound to the button lettered B
+        token(pad, A, "south");
+        Input lettered = defaults(Xbox);
+        lettered.nintendoLayout = true;
+        token(lettered, A, "a");
+    }
+
     Input in = defaults(Gamecube);
     in.connected = true;
     in.labels[East] = LabelX;

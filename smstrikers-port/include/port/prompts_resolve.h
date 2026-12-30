@@ -98,6 +98,7 @@ struct Input
     bool emulateTriggers;
     int overrides[Count];
     Label labels[4];
+    bool nintendoLayout;   // A on the right and B at the bottom; moves the unlabelled position art
     const char* keys[Count];
 };
 

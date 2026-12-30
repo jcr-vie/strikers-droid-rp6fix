@@ -9,6 +9,8 @@ final class GamePreferences {
     // Touch controls.
     static final String TOUCH_ACTION_LABELS = "touch_action_labels";
     static final String SETTINGS_SHORTCUT = "settings_shortcut";
+    // Button prompts show A on the right and B at the bottom, for controllers laid out that way.
+    static final String SWAP_FACE_PROMPTS = "swap_face_prompts";
     static final String TOUCH_LAYOUT = "touch_layout";
     static final String TOUCH_STANDARD = "standard";
     static final String TOUCH_COMPACT = "compact";

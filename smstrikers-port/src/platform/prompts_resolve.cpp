@@ -174,7 +174,8 @@ Icon resolve(const Input& in, Control c)
         if (label == Unknown)
         {
             static const char* positions[] = { "south", "east", "west", "north" };
-            copy(out.token, sizeof out.token, positions[native]);
+            static const char* swapped[] = { "east", "south", "north", "west" };
+            copy(out.token, sizeof out.token, (in.nintendoLayout ? swapped : positions)[native]);
         }
         else
         {

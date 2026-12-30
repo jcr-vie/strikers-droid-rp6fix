@@ -110,6 +110,9 @@ public class StrikersActivity extends SDLActivity {
         });
     }
 
+    // In src/platform/prompts.cpp. Sent on resume, so a change made in Settings shows on return.
+    private static native void nativeSwapFacePrompts(boolean on);
+
     private void openSettings() {
         if (overlay != null) overlay.releaseAll();
         startActivity(new Intent(this, SettingsPopupActivity.class));
@@ -187,6 +190,7 @@ public class StrikersActivity extends SDLActivity {
             settingsShortcut = shortcut.equals("l3") ? KeyEvent.KEYCODE_BUTTON_THUMBL
                     : shortcut.equals("r3") ? KeyEvent.KEYCODE_BUTTON_THUMBR : 0;
             if (overlay != null) overlay.applyPreferences(prefs);
+            nativeSwapFacePrompts(prefs.getBoolean(GamePreferences.SWAP_FACE_PROMPTS));
         }
         if (hud != null && prefs != null) {
             hud.setVisibility(prefs.getBoolean(GamePreferences.HUD) ? View.VISIBLE : View.GONE);

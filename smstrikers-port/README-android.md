@@ -109,6 +109,10 @@ it) cycles items, holding L aims a lead pass or chip shot, and R is turbo.
 Menus show plain GameCube letters. The controls are drawn in code in the style
 of the game's menus, set in Barlow Condensed (SIL Open Font License; the licence
 ships in the APK under `assets/licenses`).
+**Swap A/B and X/Y prompts** in **Controller bindings** moves the highlighted
+button in menu prompts for handhelds with A on the right and B at the bottom,
+such as the Retroid Pocket 6. It changes the pictures, not the buttons, and
+applies as soon as you return to the game.
 In **Controller bindings**, the Settings shortcut can also use L3 or R3.
 That stick click is reserved for Settings while the shortcut is enabled.
 

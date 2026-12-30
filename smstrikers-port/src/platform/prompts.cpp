@@ -42,6 +42,9 @@ extern "C" uintptr_t PortPromptsPadTexture(const void*) { return 0; }
 #if defined(__SWITCH__)
 #include <switch.h>
 #endif
+#if defined(__ANDROID__)
+#include <jni.h>
+#endif
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -49,6 +52,7 @@ extern "C" uintptr_t PortPromptsPadTexture(const void*) { return 0; }
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <map>
 #include <new>
 #include <set>
@@ -91,6 +95,8 @@ std::string s_signature;
 std::set<std::string> s_unboundLogs;
 std::set<std::string> s_missingIcons;
 bool s_disabledWarning;
+// Written from the Android UI thread.
+std::atomic<bool> s_nintendoLayout{ false };
 
 std::string s_artDir;
 
@@ -493,6 +499,7 @@ void update()
                 break;
             }
     in.connected = pad && family != Keyboard;
+    in.nintendoLayout = s_nintendoLayout.load(std::memory_order_relaxed);
     char keyNames[Count][128] = {};
     if (family == Keyboard)
     {
@@ -625,6 +632,7 @@ extern "C" const unsigned char* PortPromptsMenuImage(unsigned button, unsigned* 
     {
         Input in = defaults(s_icons[A].family);
         in.connected = padForPort(s_activePort) != nullptr;
+        in.nintendoLayout = s_nintendoLayout.load(std::memory_order_relaxed);
         in.overrides[A] = PortInputPadSetting(button);
         if (in.overrides[A] == Unset)
             in.overrides[A] = button == PAD_BUTTON_START ? Start : RightShoulder;
@@ -701,6 +709,15 @@ extern "C" const unsigned char* PortPromptsBackImage(unsigned* width, unsigned* 
 }
 
 extern "C" int PortPromptsKeyboardActive(void) { return s_icons[A].family == Keyboard; }
+
+#if defined(__ANDROID__)
+// Settings -> Controller. PortPromptsFrame repaints when it changes.
+extern "C" JNIEXPORT void JNICALL
+Java_io_github_newcoke_strikers_StrikersActivity_nativeSwapFacePrompts(JNIEnv*, jclass, jboolean on)
+{
+    s_nintendoLayout.store(on == JNI_TRUE, std::memory_order_relaxed);
+}
+#endif
 
 extern "C" void PortPromptsFrame()
 {
