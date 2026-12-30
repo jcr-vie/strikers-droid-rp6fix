@@ -251,7 +251,8 @@ const unsigned kStickDown = 1u << 18;
 const unsigned kStickUp = 1u << 19;
 const unsigned kBackButton = 1u << 20;
 const unsigned kStickClick = 1u << 21;
-const int kPadBits = 22;
+const unsigned kFaceButton = 1u << 22;   // Android only
+const int kPadBits = 23;
 
 const unsigned kLeft = PAD_BUTTON_LEFT | kStickLeft;
 const unsigned kRight = PAD_BUTTON_RIGHT | kStickRight;
@@ -350,23 +351,36 @@ Device read_device(u32 port)
     if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_STICK) ||
         SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_STICK))
         d.held |= kStickClick;
+#elif defined(__ANDROID__)
+    // Select with a face button claims a player port on Choose Sides (local_controllers.cpp).
+    for (SDL_GamepadButton face : { SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_EAST,
+                                    SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_NORTH })
+        if (SDL_GetGamepadButton(pad, face))
+            d.held |= kFaceButton;
 #endif
     return d;
 }
 
 bool s_toggleRequest;
 bool s_startPressed;
+#if defined(__ANDROID__)
+// Shared by all ports: the chord moves the pad to another port while Select is still down.
+bool s_portChorded;
+#endif
 
 void poll_pads(float dt)
 {
     const float kDelay = 0.38f, kRate = 0.09f;
     bool chordHeld = false;
+#if defined(__ANDROID__)
+    bool backHeld = false, backReleased = false;
+#endif
     for (u32 p = 0; p < PAD_CHANMAX; p++)
     {
         s_dev[p] = read_device(p);
         const unsigned held = s_dev[p].held;
         unsigned pressed = held & ~s_prevHeld[p];
-#if defined(__SWITCH__)
+#if defined(__SWITCH__) || defined(__ANDROID__)
         const unsigned released = s_prevHeld[p] & ~held;
 #endif
         for (int b = 0; b < kPadBits; b++)
@@ -397,6 +411,11 @@ void poll_pads(float dt)
             s_toggleRequest = true;
         if ((held & kBackButton) == 0)
             s_backChorded[p] = false;
+#elif defined(__ANDROID__)
+        backHeld = backHeld || (held & kBackButton) != 0;
+        backReleased = backReleased || (released & kBackButton) != 0;
+        if ((held & kBackButton) != 0 && (held & kFaceButton) != 0)
+            s_portChorded = true;
 #else
         if ((pressed & kBackButton) != 0 && PortOnlineGetState()->phase != ONLINE_PHASE_MATCH)
             s_toggleRequest = true;
@@ -408,6 +427,14 @@ void poll_pads(float dt)
         if ((pressed & PAD_BUTTON_START) != 0)
             s_startPressed = true;
     }
+
+#if defined(__ANDROID__)
+    // On release, so Select held to claim a player port does not open the panel first.
+    if (backReleased && !s_portChorded && PortOnlineGetState()->phase != ONLINE_PHASE_MATCH)
+        s_toggleRequest = true;
+    if (!backHeld)
+        s_portChorded = false;
+#endif
 
     // L, R and Z held together for 0.4 s: no game screen acts on the three at once.
     s_chordFor = chordHeld ? s_chordFor + dt : 0.0f;

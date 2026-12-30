@@ -113,9 +113,10 @@ In **Controller bindings**, the Settings shortcut can also use L3 or R3.
 That stick click is reserved for Settings while the shortcut is enabled.
 
 With two or more controllers connected, local **Choose Sides** shows the
-assigned player ports and highlights button presses. Hold **Back / Select**
-and press the bottom, right, left, or top face button to claim P1, P2, P3, or
-P4 respectively. An occupied port swaps controllers. After a swap, choose
+assigned player ports and highlights button presses. Hold **Select**
+and press A, B, X, or Y (bottom, right, left, or top on an Xbox layout) to claim
+P1, P2, P3, or P4 respectively. A handheld's separate Back key opens Settings
+instead. An occupied port swaps controllers. After a swap, choose
 teams and ready up again.
 
 ## Vulkan drivers

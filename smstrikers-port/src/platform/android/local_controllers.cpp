@@ -24,7 +24,7 @@ bool PortAndroidLocalControllers(bool& swapped)
     ImGui::SetNextWindowBgAlpha(0.85f);
     ImGui::Begin("Local controllers", nullptr, ImGuiWindowFlags_AlwaysAutoResize |
         ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoSavedSettings);
-    ImGui::TextUnformatted("Hold Back / Select + bottom, right, left, or top for P1–P4");
+    ImGui::TextUnformatted("Hold Select + A, B, X, or Y for P1–P4");
     for (u32 port = 0; port < PAD_CHANMAX; ++port)
     {
         const s32 index = PADGetIndexForPort(port);
