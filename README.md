@@ -4,6 +4,18 @@
 
 You need game data from your own copy of *Super Mario Strikers*. No game assets are included.
 
+## About this fork: Retroid Pocket 6 fixes
+
+This is a small fork of [keewhi/strikers-droid](https://github.com/keewhi/strikers-droid) that fixes controller problems on the Retroid Pocket 6. Its scope is limited to controller detection, player ports and button prompts. Everything else comes from the original project, and the rest of this README is its own.
+
+**The download buttons below lead to the original app, which does not include these changes.** This fork has no releases yet. Its test builds are on the [Actions page](https://github.com/jcr-vie/strikers-droid-rp6fix/actions/workflows/android.yml): sign in to GitHub, open the newest successful run for `fix/android-phantom-controller`, and download `strikers-test.apk`. It installs as **Strikers Test**, beside the original app and with its own saves.
+
+### Changes (December 2026)
+
+- **The built-in controller is listed once.** The Retroid Pocket 6 reports its built-in controller to Android twice, so it filled both P1 and P2, and the real controls could end up as P2. The game now keeps the copy that sends input. External controllers keep their own ports. Confirmed on a Retroid Pocket 6.
+- **Claiming a player port no longer opens the online panel.** On Choose Sides, hold **Select** and press **A**, **B**, **X** or **Y** for P1 to P4. Select on its own still opens the online panel, now when you let go of it.
+- **Button prompts can match the Retroid's layout.** **Settings → Controller bindings → Swap A/B and X/Y prompts** highlights A on the right and B at the bottom. It is off by default and changes only the pictures, not what the buttons do. New, and not yet confirmed on a device.
+
 [![Download the latest APK](https://img.shields.io/badge/Download-latest_APK-1A8FDC?style=for-the-badge)](https://github.com/keewhi/strikers-droid/releases/latest)
 
 [![Total downloads](https://img.shields.io/github/downloads/keewhi/strikers-droid/total?style=for-the-badge&label=Downloads&color=2E7D32)](https://github.com/keewhi/strikers-droid/releases)
