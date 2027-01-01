@@ -536,6 +536,12 @@ bool read(uint32_t port, PADStatus& status) {
   if (state.inputs.controller == kInvalidSourceId && !state.inputs.keyboardActive && !state.virtualStatus) {
     return false;
   }
+#if defined(__ANDROID__)
+  // smstrikers-port: a handheld has no keyboard, so its bindings alone must not make a second player.
+  if (state.inputs.controller == kInvalidSourceId && !state.virtualStatus && gamepad::controller_on_other_port(port)) {
+    return false;
+  }
+#endif
   state.read(status);
   return true;
 }

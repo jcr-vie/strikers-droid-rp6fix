@@ -249,20 +249,27 @@ auto find_builtin_controller() {
                       [](const auto& entry) { return is_builtin_controller(entry.second); });
 }
 
-// The saved ports may name the other copy, which must not leave the built-in controller without a port
-void ensure_builtin_controller_port() {
+// The saved ports may name the other copy, or only one of two controllers. Beside a built-in controller,
+// nothing connected may be left without a port.
+void ensure_ports_beside_builtin() {
   const auto builtin = find_builtin_controller();
-  if (builtin == g_GameControllers.end() || SDL_GetGamepadPlayerIndex(builtin->second.m_controller) >= 0) {
+  if (builtin == g_GameControllers.end()) {
     return;
   }
-  for (int32_t port = 0; port < PAD_MAX_CONTROLLERS; ++port) {
-    const bool taken = std::any_of(g_GameControllers.begin(), g_GameControllers.end(), [port](const auto& entry) {
-      return SDL_GetGamepadPlayerIndex(entry.second.m_controller) == port;
-    });
-    if (!taken) {
-      SDL_SetGamepadPlayerIndex(builtin->second.m_controller, port);
+  const auto ensure = [](const GameController& controller) {
+    if (SDL_GetGamepadPlayerIndex(controller.m_controller) >= 0) {
       return;
     }
+    for (int32_t port = 0; port < PAD_MAX_CONTROLLERS; ++port) {
+      if (get_controller_for_player(port) == nullptr) {
+        SDL_SetGamepadPlayerIndex(controller.m_controller, port);
+        return;
+      }
+    }
+  };
+  ensure(builtin->second);
+  for (const auto& [instance, controller] : g_GameControllers) {
+    ensure(controller);
   }
 }
 
@@ -270,7 +277,7 @@ void apply_port_preferences() noexcept {
   ensure_port_preferences_loaded();
   if (!std::any_of(g_portPreferences.begin(), g_portPreferences.end(),
                    [](const auto& preference) { return preference.state != PortPreferenceState::Unset; })) {
-    ensure_builtin_controller_port();
+    ensure_ports_beside_builtin();
     return;
   }
 
@@ -321,7 +328,7 @@ void apply_port_preferences() noexcept {
       claimedControllers[claimedCount++] = fallbackInstance;
     }
   }
-  ensure_builtin_controller_port();
+  ensure_ports_beside_builtin();
 }
 
 void promote_standby(Uint32 instance, int32_t port) {
@@ -329,8 +336,9 @@ void promote_standby(Uint32 instance, int32_t port) {
   const GameController controller = it->second;
   g_standbyControllers.erase(it);
   g_GameControllers[instance] = controller;
+  // It is the same controller to the player, so it stays on the port in use, whatever is saved for this copy
   SDL_SetGamepadPlayerIndex(controller.m_controller, port);
-  apply_port_preferences();
+  ensure_ports_beside_builtin();
 }
 } // namespace
 
@@ -397,14 +405,23 @@ SDL_JoystickID add_controller(SDL_JoystickID which) noexcept {
     Log.info("Added controller '{}' (instance {}, vid {:04x}, pid {:04x}, type {})",
              SDL_GetGamepadName(ctrl) != nullptr ? SDL_GetGamepadName(ctrl) : "unknown", instance, controller.m_vid,
              controller.m_pid, static_cast<int>(SDL_GetGamepadType(ctrl)));
-    if (is_builtin_controller(controller) && find_builtin_controller() != g_GameControllers.end()) {
+    if (const auto active = find_builtin_controller();
+        is_builtin_controller(controller) && active != g_GameControllers.end()) {
       Log.info("Controller instance {} is a second copy of the built-in controller; on standby", instance);
       SDL_SetGamepadPlayerIndex(ctrl, -1);
       g_standbyControllers[instance] = controller;
+      // A button remapper that starts mid-game adds a copy and moves the input to it
+      active->second.m_hadInput = false;
       return -1;
     }
     g_GameControllers[instance] = controller;
     apply_port_preferences();
+    if (g_GameControllers.size() == 1 && is_builtin_controller(controller)) {
+      // A port saved while another controller, or another copy of this one, was connected. Only on arrival:
+      // a player whose opponent's controller drops out must not change sides.
+      SDL_SetGamepadPlayerIndex(ctrl, 0);
+    }
+    Log.info("Controller instance {} is on port {}", instance, SDL_GetGamepadPlayerIndex(ctrl) + 1);
     return instance;
   }
 
@@ -534,6 +551,13 @@ void set_device_rumble_intensity(const uint16_t low_freq_intensity, const uint16
   g_devicePreference.rumbleIntensityLow = low_freq_intensity;
   g_devicePreference.rumbleIntensityHigh = high_freq_intensity;
   save_port_preferences();
+}
+
+bool controller_on_other_port(uint32_t port) noexcept {
+  return std::any_of(g_GameControllers.begin(), g_GameControllers.end(), [port](const auto& entry) {
+    const int32_t player = SDL_GetGamepadPlayerIndex(entry.second.m_controller);
+    return player >= 0 && player != static_cast<int32_t>(port);
+  });
 }
 
 uint32_t controller_count() noexcept { return g_GameControllers.size(); }

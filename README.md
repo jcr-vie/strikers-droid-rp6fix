@@ -12,7 +12,7 @@ This is a small fork of [keewhi/strikers-droid](https://github.com/keewhi/strike
 
 ### Changes (December 2026)
 
-- **The built-in controller is listed once.** The Retroid Pocket 6 reports its built-in controller to Android twice, so it filled both P1 and P2, and the real controls could end up as P2. The game now keeps the copy that sends input. External controllers keep their own ports. Confirmed on a Retroid Pocket 6.
+- **The built-in controller is one player, on P1.** With a button-remapping app running, the Retroid Pocket 6 reports its built-in controller twice; the game now keeps only the copy that sends input. Without one, the controller could start on P2 while the game counted a keyboard that isn't there as P1; that no longer happens. External controllers still get their own ports. The first part is confirmed on a Retroid Pocket 6; the second is tested in simulation only.
 - **Claiming a player port no longer opens the online panel.** On Choose Sides, hold **Select** and press **A**, **B**, **X** or **Y** for P1 to P4. Select on its own still opens the online panel, now when you let go of it.
 - **Button prompts can match the Retroid's layout.** **Settings → Controller bindings → Swap A/B and X/Y prompts** highlights A on the right and B at the bottom. It is off by default and changes only the pictures, not what the buttons do. New, and not yet confirmed on a device.
 
