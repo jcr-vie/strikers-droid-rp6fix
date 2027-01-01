@@ -121,7 +121,38 @@ assigned player ports and highlights button presses. Hold **Select**
 and press A, B, X, or Y (bottom, right, left, or top on an Xbox layout) to claim
 P1, P2, P3, or P4 respectively. A handheld's separate Back key opens Settings
 instead. An occupied port swaps controllers. After a swap, choose
-teams and ready up again.
+teams and ready up again. The game remembers the ports for next time.
+
+### Handhelds with built-in controllers
+
+These rules keep a handheld's own controls to one player. The first three apply to the
+Retroid's built-in controller, recognised by its name, "Retroid Pocket Controller", and
+vendor ID `2022`. The name matters because the firmware can give external controllers the
+same ID.
+
+- **Duplicates are hidden.** A button-remapping app can make Android list the built-in
+  controller twice. The game keeps one copy on standby and switches to it if that is the one
+  sending input. The player's port does not change.
+- **Alone means P1.** If it is the only controller when it connects, it takes P1, whatever
+  port was saved. It does not move when another player's controller disconnects mid-match.
+- **Everyone gets a port.** A controller that connects beside it gets a free port if it has
+  no saved one. A saved port can still move the built-in controller to P2 when another
+  controller joins; hold **Select** and press the button for the port you want.
+- **The keyboard is not an extra player.** On any Android device, the keyboard bindings on P1
+  count as a player only while no controller is on another port.
+
+If Choose Sides shows too many players, or you are on the wrong port, share the log from
+**Settings → Game → Share logs** and look for these lines:
+
+| Log line | Meaning |
+| --- | --- |
+| `Added controller '…' (instance 4, vid 2022, pid 3001, …)` | Android listed a controller. One line for each. |
+| `Controller instance 4 is on port 1` | The port it took when it connected; 1 is P1. |
+| `Controller instance 5 is a second copy of the built-in controller; on standby` | A duplicate was found and hidden. |
+| `Built-in controller input comes from instance 5; replacing instance 4` | The hidden copy was the one sending input, so the game switched to it. |
+
+The code is in `extern/aurora/lib/gamepad.cpp`; the keyboard rule is in
+`extern/aurora/lib/dolphin/pad/adapter.cpp`.
 
 ## Vulkan drivers
 
@@ -224,6 +255,7 @@ GPU and driver, disc region, and results in the release notes or test issue.
 | Native settings | Change resolution, frame limit, and touch settings. Restart the game to check that settings applied. Open Settings from the touch overlay and return to the match. |
 | Input and lifecycle | Play with touch, connect and disconnect a physical controller, then background and resume the game. Verify that the overlay returns when the controller disconnects and that inputs release on focus loss. |
 | Local multiplayer | Connect multiple controllers, identify each player port on Choose Sides, swap ports, reselect teams, and finish a local Friendly. |
+| Built-in controller | On a handheld, start the game with a button-remapping app off, then with it on. Each time, check that Choose Sides shows one player on P1. Turn the app on and off during a match and check that the buttons still work. Connect an external controller and check that it gets its own port. |
 | Graphics and textures | Play with the system Vulkan driver. If supported, test a custom driver and return to the system driver. Import a known texture pack, confirm a visible replacement, disable the pack, and confirm the original texture returns. |
 | Online | Play Android-to-Android and Android-to-desktop using builds of the same upstream version. Test discovery and direct connection, then complete a match and rematch. |
 

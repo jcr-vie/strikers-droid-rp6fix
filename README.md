@@ -8,13 +8,25 @@ You need game data from your own copy of *Super Mario Strikers*. No game assets 
 
 This is a small fork of [keewhi/strikers-droid](https://github.com/keewhi/strikers-droid) that fixes controller problems on the Retroid Pocket 6. Its scope is limited to controller detection, player ports and button prompts. Everything else comes from the original project, and the rest of this README is its own.
 
-**The download buttons below lead to the original app, which does not include these changes.** This fork has no releases yet. Its test builds are on the [Actions page](https://github.com/jcr-vie/strikers-droid-rp6fix/actions/workflows/android.yml): sign in to GitHub, open the newest successful run for `fix/android-phantom-controller`, and download `strikers-test.apk`. It installs as **Strikers Test**, beside the original app and with its own saves.
+**The download buttons below lead to the original app, which does not include these changes.** This fork has no releases yet. Its test builds are on the [Actions page](https://github.com/jcr-vie/strikers-droid-rp6fix/actions/workflows/android.yml): sign in to GitHub, open the newest successful run for `main`, and download `strikers-test.apk`. It installs as **Strikers Test**, beside the original app and with its own saves.
 
-### Changes (December 2026)
+### Changes
 
-- **The built-in controller is one player, on P1.** With a button-remapping app running, the Retroid Pocket 6 reports its built-in controller twice; the game now keeps only the copy that sends input. Without one, the controller could start on P2 while the game counted a keyboard that isn't there as P1; that no longer happens. External controllers still get their own ports. The first part is confirmed on a Retroid Pocket 6; the second is tested in simulation only.
-- **Claiming a player port no longer opens the online panel.** On Choose Sides, hold **Select** and press **A**, **B**, **X** or **Y** for P1 to P4. Select on its own still opens the online panel, now when you let go of it.
-- **Button prompts can match the Retroid's layout.** **Settings → Controller bindings → Swap A/B and X/Y prompts** highlights A on the right and B at the bottom. It is off by default and changes only the pictures, not what the buttons do. New, and not yet confirmed on a device.
+| Change | Status |
+| --- | --- |
+| **One controller, one player.** The built-in controller is listed once, even when a button-remapping app makes Android report it twice. | Confirmed on a Retroid Pocket 6 |
+| **Always P1 on its own.** When the game starts with only the built-in controller connected, it is P1, and no phantom second player appears on Choose Sides. Starting or stopping a remapping app mid-game keeps your port and your buttons. | Tested in simulation; not yet confirmed on a device |
+| **Claiming a player port no longer opens the online panel.** On Choose Sides with two or more controllers, hold **Select** and press **A**, **B**, **X** or **Y** for P1 to P4. Select on its own still opens the online panel, now when you let go of it. | Tested in simulation; not yet confirmed on a device |
+| **Button prompts can match the Retroid's layout.** Turn on **Settings → Controller bindings → Swap A/B and X/Y prompts** to highlight A on the right and B at the bottom. Off by default; it changes the pictures, not what the buttons do. | Not yet confirmed on a device |
+
+### What was behind the second player
+
+Two separate problems looked the same on Choose Sides:
+
+1. **With a remapping app running**, such as one that adds shortcuts to the back buttons, Android lists two identical "Retroid Pocket Controller" devices. In the log from the device, only one of them sent input. Other games can show a second controller for the same reason.
+2. **With the app off**, Android lists one controller, yet the game still showed two players. The game always counted a keyboard as P1, even on a handheld without one, so a controller on P2 looked like a second player. It most likely got there from a saved port: the game remembers ports per device, and the two copies can count as different devices.
+
+The [Android guide](smstrikers-port/README-android.md#handhelds-with-built-in-controllers) explains how the game handles this now, and what to check in the log if a second player still appears.
 
 [![Download the latest APK](https://img.shields.io/badge/Download-latest_APK-1A8FDC?style=for-the-badge)](https://github.com/keewhi/strikers-droid/releases/latest)
 
